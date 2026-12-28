@@ -9,7 +9,7 @@ use tokio::process::Command;
 use zeroize::Zeroize;
 
 /// Environment variable override for the `op` / `op-reason` executable path.
-pub const ENV_OP_BIN: &str = "OPREASON_CLOUD_OP_BIN";
+pub const ENV_OP_BIN: &str = "OPREASON_CRED_OP_BIN";
 
 /// Boxed future type returned by [`OpRunner`] trait methods.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -89,7 +89,7 @@ impl CommandOpRunner {
 
 /// Determine which binary to invoke (`op-reason` or `op`).
 ///
-/// - Explicit config or `OPREASON_CLOUD_OP_BIN` wins.
+/// - Explicit config or `OPREASON_CRED_OP_BIN` wins.
 /// - On Windows, defaults to `op-reason` (never bare `op` / `op.exe`).
 /// - On Linux/Unix, prefers `op-reason` if present on `PATH`, falling back to `op`.
 pub fn resolve_op_binary(configured: Option<&str>) -> String {

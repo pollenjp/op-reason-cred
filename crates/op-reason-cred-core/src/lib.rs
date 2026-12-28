@@ -1,5 +1,5 @@
-//! Core library for `op-reason-cloud`: on-demand short-lived AWS and GCP
-//! credential brokering backed by 1Password and `op-reason`.
+//! Core library for `op-reason-cred`: on-demand short-lived credential
+//! brokering (currently AWS and GCP) backed by 1Password and `op-reason`.
 
 pub mod aws_login;
 pub mod aws_sso;

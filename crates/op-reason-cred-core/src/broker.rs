@@ -138,7 +138,7 @@ impl<R: OpRunner> CredentialBroker<R> {
     pub fn new(config: Config, op_runner: R) -> Result<Self, BrokerError> {
         let http = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
-            .user_agent(concat!("op-reason-cloud/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("op-reason-cred/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|e| BrokerError::Http(format!("failed to initialize HTTP client: {e}")))?;
         Ok(Self::with_http_client(config, op_runner, http))
@@ -366,7 +366,7 @@ impl<R: OpRunner> CredentialBroker<R> {
                 .or_else(|| cache.refresh_token.clone())
                 .ok_or_else(|| {
                     BrokerError::AwsSso(
-                        "SSO accessToken expired and no refreshToken is available; re-run `op-reason-cloud login aws-sso`"
+                        "SSO accessToken expired and no refreshToken is available; re-run `op-reason-cred login aws-sso`"
                             .to_owned(),
                     )
                 })?;

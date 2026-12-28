@@ -1,5 +1,7 @@
 # op-reason-cloud Design Specification
 
+> Note: Renamed from `op-reason-cloud` to `op-reason-cred` on 2026-12-28; this document is preserved as a historical record.
+
 Date: 2026-12-26
 Status: Approved (Initial Implementation — v0.1)
 Repository: `https://github.com/pollenjp/op-reason-cloud`

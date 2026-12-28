@@ -1,19 +1,19 @@
-# op-reason-cloud
+# op-reason-cred
 
 English: [README.md](README.md)
 
-> **非公式の道具です。** op-reason-cloud は個人のプロジェクトであり、1Password (AgileBits Inc.)、Amazon Web Services、Google Cloud が制作・承認・サポートするものではありません。1Password は AgileBits Inc. の商標です。AWS および Amazon Web Services は Amazon.com, Inc. の商標です。Google Cloud は Google LLC の商標です。
+> **非公式の道具です。** op-reason-cred は個人のプロジェクトであり、1Password (AgileBits Inc.)、Amazon Web Services、Google Cloud が制作・承認・サポートするものではありません。1Password は AgileBits Inc. の商標です。AWS および Amazon Web Services は Amazon.com, Inc. の商標です。Google Cloud は Google LLC の商標です。
 
-`op-reason-cloud` は、**1Password** と **[op-reason](https://github.com/pollenjp/op-reason)** に連携する Rust 製の **AWS・GCP 短命認証ブローカー**です。
+`op-reason-cred` は、**1Password** と **[op-reason](https://github.com/pollenjp/op-reason)** に連携する Rust 製の **短命認証ブローカー**です。現在の対応対象は **AWS** と **GCP** ですが、将来的には `gh` や `ntn` など、ローカルに認証情報を保存する各種 CLI の credential へ拡張する前提で設計しています。
 
-標準のクラウド CLI ログイン（`aws sso login`、`aws login`、`gcloud auth login`、`gcloud auth application-default login`）は、再利用可能なリフレッシュトークンや署名秘密鍵をホームディレクトリ配下に平文保存します。AI コーディングエージェントや自動化ツールが同じユーザーセッションで動く環境では、ローカルの任意のプロセスがこれらのファイルを無断で読み取り、長期認証情報を持ち出せてしまうリスクがあります。
+標準の CLI ログイン（`aws sso login`、`aws login`、`gcloud auth login`、`gcloud auth application-default login` や各種 CLI の認証ストア）は、再利用可能なリフレッシュトークンや署名秘密鍵をホームディレクトリ配下に平文保存します。AI コーディングエージェントや自動化ツールが同じユーザーセッションで動く環境では、ローカルの任意のプロセスがこれらのファイルを無断で読み取り、長期認証情報を持ち出せてしまうリスクがあります。
 
-`op-reason-cloud` は元鍵を 1Password に閉じ込め、呼び出し元ごとに理由付きの `op-reason` 承認窓を挟んだうえで、トークン更新・DPoP 署名・サービスアカウント（SA）impersonation を**ブローカー内部で完結**させ、対象プロセスには短命アクセストークンまたは一時 STS クレデンシャルだけを供給します。
+`op-reason-cred` は元鍵を 1Password に閉じ込め、呼び出し元ごとに理由付きの `op-reason` 承認窓を挟んだうえで、トークン更新・DPoP 署名・サービスアカウント（SA）impersonation を**ブローカー内部で完結**させ、対象プロセスには短命アクセストークンまたは一時 STS クレデンシャルだけを供給します。
 
 ## 主な特徴
 
 - **ローカルに平文シークレットを残さない**: `config.toml` に書けるのは `op://vault/item/field` 参照と非秘密メタ情報のみ。平文シークレットは読み込み時に拒否します。
-- **`op-reason` による理由付きの呼び出し単位承認**: `OPREASON_CLOUD_REASON`（`op-reason` のフックが渡す `pct:` パーセント符号化 UTF-8 形式に対応）と `OPREASON_CLOUD_REASON_SOURCE`、呼び出し元プロセス情報を収集して `op-reason` へ渡します。
+- **`op-reason` による理由付きの呼び出し単位承認**: `OPREASON_CRED_REASON`（`op-reason` のフックが渡す `pct:` パーセント符号化 UTF-8 形式に対応）と `OPREASON_CRED_REASON_SOURCE`、呼び出し元プロセス情報を収集して `op-reason` へ渡します。
 - **AWS SSO（主軸）+ AWS Login 対応**:
   - `aws-sso`: 期限切れの SSO OIDC トークンを `CreateToken` で更新し、`sso:GetRoleCredentials` で一時 STS クレデンシャルを取得して `credential_process` Version 1 JSON を出力します。
   - `aws-login`: 1Password 上の P-256 秘密鍵（`dpopKey`）で RFC 9449 ES256 DPoP JWT を生成し、AWS Sign-In `CreateOAuth2Token` で 15 分の短命 STS クレデンシャルを取得します。更新時にローテーションされた新しい `refreshToken` は**デーモンのメモリ上にセッション寿命（最大 12 時間）だけ保持**し（破棄時に `zeroize` で消去）、毎回 1Password に書き戻しません。
@@ -22,18 +22,18 @@ English: [README.md](README.md)
   - `impersonate_service_account` を指定した場合、続けて IAM Credentials API (`:generateAccessToken`) で対象 SA の短命アクセストークンを発行し、**ユーザー自身の強いトークンは直ちにゼロ化・破棄して子プロセスへ一切渡しません**。
 - **クロスプラットフォームな常駐デーモン＋オンデマンドフォールバック**:
   - Linux / macOS: Unix Domain Socket（ディレクトリ `0700`・ソケット `0600`、Linux では `SO_PEERCRED` による同一 UID 検証）。
-  - Windows: Named Pipe（`\\.\pipe\op-reason-cloud-<user>`、`reject_remote_clients(true)`）。
+  - Windows: Named Pipe（`\\.\pipe\op-reason-cred-<user>`、`reject_remote_clients(true)`）。
   - デーモン未起動時は CLI がオンデマンド実行へフォールバックします（`aws-login` のローテーション保持と同一呼び出し元キャッシュにはデーモン起動を推奨）。
-- **将来フロントエンドを見据えた層分離**: トークン交換・承認コアを `op-reason-cloud-core` に分離し、`CredentialFrontend` 境界を用意しています。
+- **将来のプロバイダー・フロントエンド拡張を見据えた層分離**: トークン交換・承認コアを `op-reason-cred-core` に分離し、`CredentialFrontend` 境界を用意しており、`gh` / `ntn` などの CLI credential プロバイダーや供給フロントエンドを追加しやすい構造です。
 
 ## アーキテクチャ
 
 ```text
 aws / gcloud / terraform (または AI コーディングエージェント)
-        |  OPREASON_CLOUD_REASON (平文 または pct:...)
+        |  OPREASON_CRED_REASON (平文 または pct:...)
         v
 +-------------------------------------------------------------+
-| op-reason-cloud (CLI & ローカルデーモン・供給フロントエンド) |
+| op-reason-cred (CLI & ローカルデーモン・供給フロントエンド)  |
 |  - aws-credential-process  (AWS credential_process JSON)    |
 |  - gcp-env                 (CLOUDSDK_AUTH_ACCESS_TOKEN /    |
 |                             GOOGLE_OAUTH_ACCESS_TOKEN 注入) |
@@ -43,7 +43,7 @@ aws / gcloud / terraform (または AI コーディングエージェント)
                               |
                               v
 +-------------------------------------------------------------+
-| op-reason-cloud-core                                        |
+| op-reason-cred-core                                         |
 |  - config.toml (op:// 参照のみ) + 呼び出し単位承認キャッシュ  |
 |  - OpRunner -> op / op-reason --reason "<理由>"             |
 |  - AWS SSO (OIDC + GetRoleCredentials)                      |
@@ -56,42 +56,42 @@ aws / gcloud / terraform (または AI コーディングエージェント)
 
 ### リリースからインストール (Linux / WSL)
 
-各 GitHub Release では、静的リンクの Linux バイナリ（`op-reason-cloud-x86_64-linux`・`op-reason-cloud-aarch64-linux`）と対応する `.sha256` ファイルを配布しています。配置前に必ず SHA-256 を検証してください:
+各 GitHub Release では、静的リンクの Linux バイナリ（`op-reason-cred-x86_64-linux`・`op-reason-cred-aarch64-linux`）と対応する `.sha256` ファイルを配布しています。配置前に必ず SHA-256 を検証してください:
 
 ```sh
 arch=$(uname -m)   # x86_64 または aarch64
-base=https://github.com/pollenjp/op-reason-cloud/releases/latest/download
-curl -fLO "${base}/op-reason-cloud-${arch}-linux"
-curl -fLO "${base}/op-reason-cloud-${arch}-linux.sha256"
-sha256sum -c "op-reason-cloud-${arch}-linux.sha256"
-install -m 755 "op-reason-cloud-${arch}-linux" ~/.local/bin/op-reason-cloud
+base=https://github.com/pollenjp/op-reason-cred/releases/latest/download
+curl -fLO "${base}/op-reason-cred-${arch}-linux"
+curl -fLO "${base}/op-reason-cred-${arch}-linux.sha256"
+sha256sum -c "op-reason-cred-${arch}-linux.sha256"
+install -m 755 "op-reason-cred-${arch}-linux" ~/.local/bin/op-reason-cred
 ```
 
 ### リリースからインストール (Windows)
 
-各 GitHub Release では `op-reason-cloud-x86_64-windows.zip`（`op-reason-cloud.exe`・`skill/SKILL.md`・README・ライセンスを同梱）と `op-reason-cloud-x86_64-windows.zip.sha256` を配布しています。ダウンロード後に SHA-256 を検証し、既定の配置先（`op-reason --settings` が導入済み判定に参照する `%LOCALAPPDATA%\Programs\op-reason-cloud`）へ展開してください:
+各 GitHub Release では `op-reason-cred-x86_64-windows.zip`（`op-reason-cred.exe`・`skill/SKILL.md`・README・ライセンスを同梱）と `op-reason-cred-x86_64-windows.zip.sha256` を配布しています。ダウンロード後に SHA-256 を検証し、既定の配置先（`op-reason --settings` が導入済み判定に参照する `%LOCALAPPDATA%\Programs\op-reason-cred`）へ展開してください:
 
 ```powershell
-$base = 'https://github.com/pollenjp/op-reason-cloud/releases/latest/download'
-$zip = "$env:TEMP\op-reason-cloud-x86_64-windows.zip"
-Invoke-WebRequest "$base/op-reason-cloud-x86_64-windows.zip" -OutFile $zip -UseBasicParsing
-Invoke-WebRequest "$base/op-reason-cloud-x86_64-windows.zip.sha256" -OutFile "$zip.sha256" -UseBasicParsing
+$base = 'https://github.com/pollenjp/op-reason-cred/releases/latest/download'
+$zip = "$env:TEMP\op-reason-cred-x86_64-windows.zip"
+Invoke-WebRequest "$base/op-reason-cred-x86_64-windows.zip" -OutFile $zip -UseBasicParsing
+Invoke-WebRequest "$base/op-reason-cred-x86_64-windows.zip.sha256" -OutFile "$zip.sha256" -UseBasicParsing
 $want = (Get-Content "$zip.sha256").Split(' ')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $want) { throw 'the SHA-256 does not match' }
-$dest = "$env:LOCALAPPDATA\Programs\op-reason-cloud"
-$stage = "$env:TEMP\op-reason-cloud-extract"
+$dest = "$env:LOCALAPPDATA\Programs\op-reason-cred"
+$stage = "$env:TEMP\op-reason-cred-extract"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive -Path $zip -DestinationPath $stage -Force
 New-Item -ItemType Directory -Path $dest -Force | Out-Null
-Copy-Item "$stage\op-reason-cloud-x86_64-windows\*" -Destination $dest -Recurse -Force
+Copy-Item "$stage\op-reason-cred-x86_64-windows\*" -Destination $dest -Recurse -Force
 ```
 
-新しい端末から `op-reason-cloud.exe` を実行できるよう、`%LOCALAPPDATA%\Programs\op-reason-cloud` をユーザー環境変数 `PATH` に追加してください。
+新しい端末から `op-reason-cred.exe` を実行できるよう、`%LOCALAPPDATA%\Programs\op-reason-cred` をユーザー環境変数 `PATH` に追加してください。
 
 ### ソースからビルド
 
 ```sh
-cargo install --path crates/op-reason-cloud
+cargo install --path crates/op-reason-cred
 ```
 
 Nix を使う場合（Linux / macOS）:
@@ -103,15 +103,15 @@ nix develop path:./nix --command cargo build --release --locked
 動作確認:
 
 ```sh
-op-reason-cloud --version
+op-reason-cred --version
 ```
 
 ## 設定 (`config.toml`)
 
-既定の配置先（`OPREASON_CLOUD_CONFIG` 環境変数または `--config` で上書き可能）:
+既定の配置先（`OPREASON_CRED_CONFIG` 環境変数または `--config` で上書き可能）:
 
-- **Linux / macOS**: `${XDG_CONFIG_HOME:-~/.config}/op-reason-cloud/config.toml`
-- **Windows**: `%LOCALAPPDATA%\op-reason-cloud\config.toml`
+- **Linux / macOS**: `${XDG_CONFIG_HOME:-~/.config}/op-reason-cred/config.toml`
+- **Windows**: `%LOCALAPPDATA%\op-reason-cred\config.toml`
 
 `config.toml` の例:
 
@@ -148,20 +148,20 @@ quota_project_id = "example-project"
 
 ## 初回ログインキャッシュの 1Password 取り込み
 
-各クラウド CLI で一時ログインした後、すぐに `op-reason-cloud login` で `op-reason` 経由の 1Password 保存とローカル平文キャッシュのゼロ上書き削除を行います:
+各クラウド CLI で一時ログインした後、すぐに `op-reason-cred login` で `op-reason` 経由の 1Password 保存とローカル平文キャッシュのゼロ上書き削除を行います:
 
 ```sh
 # AWS SSO
 aws sso login --profile bootstrap-sso
-op-reason-cloud login aws-sso --profile aws-dev
+op-reason-cred login aws-sso --profile aws-dev
 
 # AWS Login (コンソールログイン)
 aws login
-op-reason-cloud login aws --profile aws-root
+op-reason-cred login aws --profile aws-root
 
 # GCP OAuth
 gcloud auth application-default login
-op-reason-cloud login gcp --profile gcp-dev
+op-reason-cred login gcp --profile gcp-dev
 ```
 
 明示的にキャッシュファイルを指定する場合は `--from-cache <パス>`、手順だけ確認する場合は `--instructions` を使います。
@@ -171,7 +171,7 @@ op-reason-cloud login gcp --profile gcp-dev
 ### ローカルデーモンの起動（推奨）
 
 ```sh
-op-reason-cloud daemon
+op-reason-cred daemon
 ```
 
 デーモンを常駐させると次の 2 点が有効になります:
@@ -185,17 +185,17 @@ op-reason-cloud daemon
 ```ini
 [profile aws-dev]
 region = ap-northeast-1
-credential_process = op-reason-cloud aws-credential-process --profile aws-dev
+credential_process = op-reason-cred aws-credential-process --profile aws-dev
 
 [profile aws-root]
 region = us-east-1
-credential_process = op-reason-cloud aws-credential-process --profile aws-root
+credential_process = op-reason-cred aws-credential-process --profile aws-root
 ```
 
 設定後は通常どおり AWS CLI や AWS SDK を実行できます:
 
 ```sh
-OPREASON_CLOUD_REASON="AWS の呼び出し元アカウントを確認する" \
+OPREASON_CRED_REASON="AWS の呼び出し元アカウントを確認する" \
   aws --profile aws-dev sts get-caller-identity
 ```
 
@@ -204,8 +204,8 @@ OPREASON_CLOUD_REASON="AWS の呼び出し元アカウントを確認する" \
 `gcp-env` はシェルを介さず子プロセスへ `CLOUDSDK_AUTH_ACCESS_TOKEN` と `GOOGLE_OAUTH_ACCESS_TOKEN` を直接注入します:
 
 ```sh
-OPREASON_CLOUD_REASON="example-project の GCS バケット一覧を確認する" \
-  op-reason-cloud gcp-env --profile gcp-dev -- gcloud storage ls --project example-project
+OPREASON_CRED_REASON="example-project の GCS バケット一覧を確認する" \
+  op-reason-cred gcp-env --profile gcp-dev -- gcloud storage ls --project example-project
 ```
 
 ### Terraform (GCP / AWS)
@@ -213,27 +213,28 @@ OPREASON_CLOUD_REASON="example-project の GCS バケット一覧を確認する
 GCP プロバイダは `GOOGLE_OAUTH_ACCESS_TOKEN` を自動で読み取ります:
 
 ```sh
-OPREASON_CLOUD_REASON="staging 環境の Terraform plan を実行する" \
-  op-reason-cloud gcp-env --profile gcp-dev -- terraform plan
+OPREASON_CRED_REASON="staging 環境の Terraform plan を実行する" \
+  op-reason-cred gcp-env --profile gcp-dev -- terraform plan
 ```
 
 AWS プロバイダは `profile = "aws-dev"`（または `AWS_PROFILE=aws-dev`）を指定するだけで `~/.aws/config` の `credential_process` が呼ばれます。
 
 ### `op-reason` フックとの連携
 
-`op-reason` のコーディングエージェント用 `PreToolUse` フックと併用すると、クラウド CLI コマンド実行時に `OPREASON_CLOUD_REASON`（`pct:` 形式）と `OPREASON_CLOUD_REASON_SOURCE` が自動注入されます。
+`op-reason` のコーディングエージェント用 `PreToolUse` フックと併用すると、対応する CLI コマンド実行時に `OPREASON_CRED_REASON`（`pct:` 形式）と `OPREASON_CRED_REASON_SOURCE` が自動注入されます。
 
 状態確認（シークレットは一切表示されません）およびエージェント向け手引きの表示:
 
 ```sh
-op-reason-cloud status
-op-reason-cloud skill
+op-reason-cred status
+op-reason-cred skill
 ```
 
-## ロードマップ（将来の拡張フロントエンド）
+## ロードマップ（将来の対応プロバイダー・拡張フロントエンド）
 
-v0.1 は元鍵をブローカー外へ出さない**案 A（認証ブローカー型）**を中核としています。`op-reason-cloud-core` はトークン交換コアと供給フロントエンドを `CredentialFrontend` トレイトで分離しており、コアに手を入れずに次の拡張を追加できる構造になっています:
+現在は **AWS** と **GCP** を対象に、元鍵をブローカー外へ出さない**案 A（認証ブローカー型）**を中核としています。`op-reason-cred-core` はトークン交換コアと供給フロントエンドを `CredentialFrontend` トレイトで分離しており、次の拡張を予定しています:
 
+- **各種 CLI credential への対応拡張**: クラウド CLI に限らず、`gh`（GitHub CLI）や `ntn` などローカルに認証情報を保存する各種 CLI の credential ブローカー対応。
 - **案 B — 仮想 FS フロントエンド（FUSE / WinFsp）**: `credential_process` や環境変数注入に対応していないレガシーツール向けに、透過マウントした仮想ファイルへの読み取りを検知して承認・供給する補完フロントエンド。
 - **汎用 GCP ADC フロントエンド（プロセス単位 `GCE_METADATA_HOST` プロキシ）**: 任意の GCP SDK（Go / Python / Node.js / Java）が平文 JSON を読まずに標準 ADC 経路で短命トークンを取得できるローカルメタデータプロキシ。
 

@@ -1,7 +1,7 @@
 use crate::ipc::{self, DaemonRequest, DaemonResponse};
 use crate::login::{self, LoginKind};
 use clap::{Parser, Subcommand};
-use op_reason_cloud_core::{
+use op_reason_cred_core::{
     BrokerError, CallerContext, CommandOpRunner, Config, CredentialBroker, ProfileConfig,
 };
 use std::path::PathBuf;
@@ -11,12 +11,12 @@ const SKILL_MD: &str = include_str!("../../../skill/SKILL.md");
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "op-reason-cloud",
+    name = "op-reason-cred",
     version,
-    about = "On-demand AWS and GCP short-lived credential broker backed by 1Password and op-reason"
+    about = "On-demand short-lived credential broker (AWS, GCP, and more) backed by 1Password and op-reason"
 )]
 pub struct Cli {
-    /// Path to config.toml (defaults to OS config path or OPREASON_CLOUD_CONFIG).
+    /// Path to config.toml (defaults to OS config path or OPREASON_CRED_CONFIG).
     #[arg(long, global = true)]
     pub config: Option<PathBuf>,
 
@@ -32,7 +32,7 @@ pub enum Commands {
         #[arg(long)]
         profile: String,
 
-        /// Explicit reason override (otherwise reads OPREASON_CLOUD_REASON).
+        /// Explicit reason override (otherwise reads OPREASON_CRED_REASON).
         #[arg(long)]
         reason: Option<String>,
 
@@ -47,7 +47,7 @@ pub enum Commands {
         #[arg(long)]
         profile: String,
 
-        /// Explicit reason override (otherwise reads OPREASON_CLOUD_REASON).
+        /// Explicit reason override (otherwise reads OPREASON_CRED_REASON).
         #[arg(long)]
         reason: Option<String>,
 
@@ -119,7 +119,7 @@ pub async fn run() -> Result<ExitCode, BrokerError> {
             let broker = CredentialBroker::new(config.clone(), runner)?;
             let ipc_endpoint = ipc::resolve_endpoint(&config, endpoint.as_deref())?;
             eprintln!(
-                "op-reason-cloud daemon listening on {}",
+                "op-reason-cred daemon listening on {}",
                 ipc_endpoint.display()
             );
             ipc::serve_daemon(broker, &ipc_endpoint).await?;
@@ -190,7 +190,7 @@ async fn fetch_aws_credentials(
     profile: &str,
     caller: CallerContext,
     no_daemon: bool,
-) -> Result<op_reason_cloud_core::aws_sso::AwsCredentials, BrokerError> {
+) -> Result<op_reason_cred_core::aws_sso::AwsCredentials, BrokerError> {
     if !no_daemon
         && let Ok(endpoint) = ipc::resolve_endpoint(config, None)
         && let Some(resp) = ipc::try_request(
@@ -213,7 +213,7 @@ async fn fetch_aws_credentials(
 
     if matches!(config.profile(profile), Ok(ProfileConfig::AwsLogin(_))) {
         eprintln!(
-            "warning: op-reason-cloud daemon is not running; rotated aws-login refresh tokens will not persist across separate invocations. Start `op-reason-cloud daemon` to keep rotation state in memory."
+            "warning: op-reason-cred daemon is not running; rotated aws-login refresh tokens will not persist across separate invocations. Start `op-reason-cred daemon` to keep rotation state in memory."
         );
     }
 
@@ -227,7 +227,7 @@ async fn fetch_gcp_token(
     profile: &str,
     caller: CallerContext,
     no_daemon: bool,
-) -> Result<op_reason_cloud_core::gcp::GcpAccessToken, BrokerError> {
+) -> Result<op_reason_cred_core::gcp::GcpAccessToken, BrokerError> {
     if !no_daemon
         && let Ok(endpoint) = ipc::resolve_endpoint(config, None)
         && let Some(resp) = ipc::try_request(
@@ -255,7 +255,7 @@ async fn fetch_gcp_token(
 
 fn run_gcp_child(
     cmd: &[String],
-    token: &op_reason_cloud_core::gcp::GcpAccessToken,
+    token: &op_reason_cred_core::gcp::GcpAccessToken,
 ) -> Result<ExitCode, BrokerError> {
     let (program, args) = cmd
         .split_first()
@@ -304,7 +304,7 @@ fn exit_code_from_status(status: std::process::ExitStatus) -> ExitCode {
 }
 
 async fn run_status(explicit_config: Option<&std::path::Path>) -> Result<(), BrokerError> {
-    println!("op-reason-cloud {}", env!("CARGO_PKG_VERSION"));
+    println!("op-reason-cred {}", env!("CARGO_PKG_VERSION"));
     let cfg_path = match explicit_config {
         Some(p) => p.to_path_buf(),
         None => Config::default_path()?,

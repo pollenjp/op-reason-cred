@@ -1,8 +1,8 @@
 use clap::ValueEnum;
-use op_reason_cloud_core::aws_login::AwsLoginCache;
-use op_reason_cloud_core::aws_sso::AwsSsoCache;
-use op_reason_cloud_core::gcp::GcpAuthorizedUser;
-use op_reason_cloud_core::{
+use op_reason_cred_core::aws_login::AwsLoginCache;
+use op_reason_cred_core::aws_sso::AwsSsoCache;
+use op_reason_cred_core::gcp::GcpAuthorizedUser;
+use op_reason_cred_core::{
     BrokerError, CallerContext, Config, OpRunner, ProfileConfig, ProfileKind, SecretString,
 };
 use std::io::Write;
@@ -37,7 +37,7 @@ pub fn print_instructions(kind: LoginKind, profile_name: &str, profile: &Profile
             println!(
                 "2. Immediately import the generated cache into 1Password and shred the local file:"
             );
-            println!("   op-reason-cloud login aws-sso --profile {profile_name}");
+            println!("   op-reason-cred login aws-sso --profile {profile_name}");
             println!("   Target 1Password reference: {}", profile.secret_ref());
         }
         LoginKind::AwsLogin => {
@@ -45,10 +45,10 @@ pub fn print_instructions(kind: LoginKind, profile_name: &str, profile: &Profile
             println!(
                 "2. Immediately import the generated cache into 1Password and shred the local file:"
             );
-            println!("   op-reason-cloud login aws --profile {profile_name}");
+            println!("   op-reason-cred login aws --profile {profile_name}");
             println!("   Target 1Password reference: {}", profile.secret_ref());
             println!(
-                "3. Keep `op-reason-cloud daemon` running so 15-minute refreshToken rotations stay in memory."
+                "3. Keep `op-reason-cred daemon` running so 15-minute refreshToken rotations stay in memory."
             );
         }
         LoginKind::Gcp => {
@@ -58,7 +58,7 @@ pub fn print_instructions(kind: LoginKind, profile_name: &str, profile: &Profile
             println!(
                 "2. Immediately import the generated JSON into 1Password and shred the local file:"
             );
-            println!("   op-reason-cloud login gcp --profile {profile_name}");
+            println!("   op-reason-cred login gcp --profile {profile_name}");
             println!("   Target 1Password reference: {}", profile.secret_ref());
         }
     }
@@ -231,8 +231,8 @@ fn newest_json_in_dir(dir: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use op_reason_cloud_core::OpRef;
-    use op_reason_cloud_core::op_runner::BoxFuture;
+    use op_reason_cred_core::OpRef;
+    use op_reason_cred_core::op_runner::BoxFuture;
     use std::sync::{Arc, Mutex, PoisonError};
 
     #[derive(Default)]

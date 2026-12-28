@@ -212,7 +212,7 @@ pub async fn exchange_refresh_token(
     let status = resp.status();
     if !status.is_success() {
         return Err(BrokerError::AwsLogin(format!(
-            "AWS Sign-In CreateOAuth2Token returned HTTP {status} (re-run `op-reason-cloud login aws` if the 12-hour session expired)"
+            "AWS Sign-In CreateOAuth2Token returned HTTP {status} (re-run `op-reason-cred login aws` if the 12-hour session expired)"
         )));
     }
 
