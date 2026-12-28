@@ -1,18 +1,18 @@
 use serde::{Deserialize, Serialize};
 use std::env;
 
-/// Environment variable carrying the human-readable reason for a cloud credential request.
+/// Environment variable carrying the human-readable reason for a credential request.
 ///
 /// Values starting with `pct:` are decoded as percent-encoded UTF-8, matching
 /// `op-reason`'s `OPREASON_SSH_REASON` convention.
-pub const ENV_REASON: &str = "OPREASON_CLOUD_REASON";
+pub const ENV_REASON: &str = "OPREASON_CRED_REASON";
 
 /// Environment variable indicating where the reason originated
 /// (e.g. `bash-description`, `powershell-description`, `manual`).
-pub const ENV_REASON_SOURCE: &str = "OPREASON_CLOUD_REASON_SOURCE";
+pub const ENV_REASON_SOURCE: &str = "OPREASON_CRED_REASON_SOURCE";
 
 /// Optional explicit caller root identifier override (useful for grouping calls or tests).
-pub const ENV_CALLER_ID: &str = "OPREASON_CLOUD_CALLER_ID";
+pub const ENV_CALLER_ID: &str = "OPREASON_CRED_CALLER_ID";
 
 /// Prefix indicating percent-encoded UTF-8 reason text.
 pub const ENCODED_PREFIX: &str = "pct:";
@@ -41,7 +41,7 @@ pub fn encode_reason(reason: &str) -> String {
     out
 }
 
-/// Decode a reason string from `OPREASON_CLOUD_REASON`.
+/// Decode a reason string from `OPREASON_CRED_REASON`.
 ///
 /// If `value` begins with `pct:`, percent-encoded bytes are decoded and converted
 /// to UTF-8. If the resulting bytes are not valid UTF-8, the original `value` is
@@ -120,7 +120,7 @@ fn clip_chars(s: &str, max_chars: usize) -> String {
     }
 }
 
-/// Context identifying who is requesting a cloud credential and why.
+/// Context identifying who is requesting a credential and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CallerContext {
     /// Current client process PID.
@@ -195,7 +195,7 @@ impl CallerContext {
         match (&self.reason, &self.reason_source) {
             (Some(r), Some(src)) => parts.push(format!("{r} [{src}]")),
             (Some(r), None) => parts.push(r.clone()),
-            (None, _) => parts.push(format!("Cloud credential access ({action})")),
+            (None, _) => parts.push(format!("Credential access ({action})")),
         }
         parts.push(format!("profile={profile}"));
         if let Some(cmd) = &self.parent_command
@@ -257,7 +257,7 @@ fn read_linux_cmdline(pid: u32) -> Option<String> {
 
 #[cfg(not(target_os = "linux"))]
 fn inspect_parent_process(pid: u32) -> (Option<u32>, Option<String>, String) {
-    // On Windows/macOS, fall back to process-level identifier unless OPREASON_CLOUD_CALLER_ID is set.
+    // On Windows/macOS, fall back to process-level identifier unless OPREASON_CRED_CALLER_ID is set.
     (None, None, format!("pid:{pid}"))
 }
 

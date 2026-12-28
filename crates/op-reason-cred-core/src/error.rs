@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-/// Errors returned by `op-reason-cloud-core`.
+/// Errors returned by `op-reason-cred-core`.
 ///
 /// Secret values are never embedded in any error variant or display message.
 #[derive(Debug, Error)]

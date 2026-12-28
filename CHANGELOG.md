@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+- **Breaking: Renamed `op-reason-cloud` to `op-reason-cred` without legacy compatibility aliases.** Updated workspace
+  crates (`op-reason-cred`, `op-reason-cred-core`), CLI binary name (`op-reason-cred` / `op-reason-cred.exe`), default
+  config paths (`~/.config/op-reason-cred/config.toml` and `%LOCALAPPDATA%\op-reason-cred\config.toml`), environment
+  variables (`OPREASON_CRED_REASON`, `OPREASON_CRED_REASON_SOURCE`, `OPREASON_CRED_CONFIG`, `OPREASON_CRED_CALLER_ID`,
+  `OPREASON_CRED_OP_BIN`), IPC endpoints (Unix domain socket under `op-reason-cred` and Windows Named Pipe
+  `\\.\pipe\op-reason-cred-<user>`), release archive names, and documentation to reflect future expansion to other CLI
+  credentials (such as `gh` and `ntn`).
+
 ## 0.1.0 — 2026-12-26
 
 Initial release of `op-reason-cloud`, an on-demand short-lived AWS and GCP credential broker backed by 1Password and

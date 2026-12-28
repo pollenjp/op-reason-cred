@@ -8,9 +8,9 @@ const UTF8_BOM: char = '\u{FEFF}';
 const ASSETS_SECTION: &str = "\
 ## Assets
 
-See the [README](https://github.com/pollenjp/op-reason-cloud#readme) for installation and SHA-256 verification.
-`op-reason-cloud-x86_64-linux` and `op-reason-cloud-aarch64-linux` are static Linux executables.
-`op-reason-cloud-x86_64-windows.zip` contains `op-reason-cloud.exe`, `skill/SKILL.md`, the READMEs, and the licenses.
+See the [README](https://github.com/pollenjp/op-reason-cred#readme) for installation and SHA-256 verification.
+`op-reason-cred-x86_64-linux` and `op-reason-cred-aarch64-linux` are static Linux executables.
+`op-reason-cred-x86_64-windows.zip` contains `op-reason-cred.exe`, `skill/SKILL.md`, the READMEs, and the licenses.
 Each asset has a matching `.sha256` file.";
 
 fn main() -> ExitCode {

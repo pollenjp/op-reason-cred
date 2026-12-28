@@ -2,23 +2,24 @@ use std::process::Command;
 
 #[test]
 fn version_flag_prints_binary_name_and_semver() {
-    let bin = env!("CARGO_BIN_EXE_op-reason-cloud");
+    let bin = env!("CARGO_BIN_EXE_op-reason-cred");
     let output = Command::new(bin).arg("--version").output().unwrap();
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
-        stdout.starts_with("op-reason-cloud "),
+        stdout.starts_with("op-reason-cred "),
         "unexpected --version output: {stdout}"
     );
 }
 
 #[test]
 fn skill_subcommand_prints_agent_guide() {
-    let bin = env!("CARGO_BIN_EXE_op-reason-cloud");
+    let bin = env!("CARGO_BIN_EXE_op-reason-cred");
     let output = Command::new(bin).arg("skill").output().unwrap();
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("OPREASON_CLOUD_REASON"));
+    assert!(stdout.contains("OPREASON_CRED_REASON"));
+    assert!(stdout.contains("OPREASON_CRED_REASON_SOURCE"));
     assert!(stdout.contains("aws-credential-process"));
     assert!(stdout.contains("gcp-env"));
 }
@@ -45,13 +46,14 @@ impersonate_service_account = "deployer@example-project.iam.gserviceaccount.com"
     )
     .unwrap();
 
-    let bin = env!("CARGO_BIN_EXE_op-reason-cloud");
+    let bin = env!("CARGO_BIN_EXE_op-reason-cred");
     let output = Command::new(bin)
         .args(["--config", cfg_path.to_str().unwrap(), "status"])
         .output()
         .unwrap();
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("op-reason-cred "));
     assert!(stdout.contains("aws-dev [aws-sso]"));
     assert!(stdout.contains("gcp-dev [gcp]"));
     assert!(stdout.contains("op://Private/aws-sso-example/cache_json"));

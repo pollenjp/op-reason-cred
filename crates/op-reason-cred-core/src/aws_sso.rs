@@ -173,7 +173,7 @@ pub async fn refresh_sso_oidc_token(
     let status = resp.status();
     if !status.is_success() {
         return Err(BrokerError::AwsSso(format!(
-            "SSO OIDC CreateToken returned HTTP {status} (re-run `op-reason-cloud login aws-sso` if your SSO session expired)"
+            "SSO OIDC CreateToken returned HTTP {status} (re-run `op-reason-cred login aws-sso` if your SSO session expired)"
         )));
     }
 

@@ -145,7 +145,7 @@ async fn exchange_user_oauth_token(
     let status = resp.status();
     if !status.is_success() {
         return Err(BrokerError::Gcp(format!(
-            "GCP OAuth2 token endpoint returned HTTP {status} (re-run `op-reason-cloud login gcp` if refresh_token was revoked)"
+            "GCP OAuth2 token endpoint returned HTTP {status} (re-run `op-reason-cred login gcp` if refresh_token was revoked)"
         )));
     }
 

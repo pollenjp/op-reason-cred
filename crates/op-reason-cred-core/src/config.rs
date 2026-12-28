@@ -5,7 +5,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// Environment variable that overrides the default `config.toml` path.
-pub const ENV_CONFIG_PATH: &str = "OPREASON_CLOUD_CONFIG";
+pub const ENV_CONFIG_PATH: &str = "OPREASON_CRED_CONFIG";
 
 /// Default AWS Login session maximum lifetime (12 hours).
 pub const DEFAULT_AWS_LOGIN_SESSION_MAX_SECS: u64 = 12 * 60 * 60;
@@ -144,7 +144,7 @@ pub struct BrokerConfig {
     pub cache_ttl_secs: u64,
     /// Optional custom Unix domain socket path (Linux/macOS).
     pub socket_path: Option<PathBuf>,
-    /// Optional custom Windows Named Pipe name (e.g. `\\.\pipe\op-reason-cloud`).
+    /// Optional custom Windows Named Pipe name (e.g. `\\.\pipe\op-reason-cred`).
     pub pipe_name: Option<String>,
 }
 
@@ -343,7 +343,7 @@ impl Config {
             let base = dirs::data_local_dir().ok_or_else(|| {
                 BrokerError::Config("could not determine %LOCALAPPDATA% directory".to_owned())
             })?;
-            Ok(base.join("op-reason-cloud").join("config.toml"))
+            Ok(base.join("op-reason-cred").join("config.toml"))
         }
         #[cfg(not(windows))]
         {
@@ -351,7 +351,7 @@ impl Config {
                 && !xdg.is_empty()
             {
                 return Ok(PathBuf::from(xdg)
-                    .join("op-reason-cloud")
+                    .join("op-reason-cred")
                     .join("config.toml"));
             }
             let home = dirs::home_dir().ok_or_else(|| {
@@ -359,7 +359,7 @@ impl Config {
             })?;
             Ok(home
                 .join(".config")
-                .join("op-reason-cloud")
+                .join("op-reason-cred")
                 .join("config.toml"))
         }
     }
@@ -380,7 +380,7 @@ impl Config {
         Self::from_toml_str(&content)
     }
 
-    /// Load from the default OS path (or `OPREASON_CLOUD_CONFIG`).
+    /// Load from the default OS path (or `OPREASON_CRED_CONFIG`).
     pub fn load_default() -> Result<Self, BrokerError> {
         let path = Self::default_path()?;
         Self::load_from_path(&path)

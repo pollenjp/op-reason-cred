@@ -1,5 +1,5 @@
 {
-  description = "Development tools for op-reason-cloud (Rust toolchain)";
+  description = "Development tools for op-reason-cred (Rust toolchain)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";

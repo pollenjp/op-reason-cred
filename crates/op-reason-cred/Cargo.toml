@@ -1,31 +1,33 @@
 [package]
-name = "op-reason-cloud-core"
+name = "op-reason-cred"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Core library for op-reason-cloud: 1Password + op-reason backed short-lived AWS and GCP credential broker"
+description = "CLI and local daemon for op-reason-cred: short-lived credential broker backed by 1Password and op-reason"
+
+[[bin]]
+name = "op-reason-cred"
+path = "src/main.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-base64.workspace = true
 chrono.workspace = true
+clap.workspace = true
 dirs.workspace = true
-p256.workspace = true
-reqwest.workspace = true
+op-reason-cred-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
-thiserror.workspace = true
 tokio.workspace = true
-toml.workspace = true
-url.workspace = true
-uuid.workspace = true
 zeroize.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
 [dev-dependencies]
+p256.workspace = true
 tempfile.workspace = true

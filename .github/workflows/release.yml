@@ -49,12 +49,12 @@ jobs:
         env:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CC_aarch64_unknown_linux_musl: musl-gcc
-        run: cargo build --locked --release --target "${TARGET}" --package op-reason-cloud
+        run: cargo build --locked --release --target "${TARGET}" --package op-reason-cred
       - name: Package assets and SHA-256
         run: |
           mkdir -p dist
-          name="op-reason-cloud-${ARCH}-linux"
-          cp "target/${TARGET}/release/op-reason-cloud" "dist/${name}"
+          name="op-reason-cred-${ARCH}-linux"
+          cp "target/${TARGET}/release/op-reason-cred" "dist/${name}"
           chmod 0755 "dist/${name}"
           "dist/${name}" --version
           (cd dist && sha256sum "${name}" >"${name}.sha256")
@@ -75,12 +75,12 @@ jobs:
       - name: Active toolchain
         run: rustup show active-toolchain
       - name: Build (MSVC, static CRT)
-        run: cargo build --locked --release --package op-reason-cloud
+        run: cargo build --locked --release --package op-reason-cred
       - name: Package zip and SHA-256
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $archiveStem = 'op-reason-cloud-x86_64-windows'
+          $archiveStem = 'op-reason-cred-x86_64-windows'
           $zipName = "$archiveStem.zip"
           $stageRoot = Join-Path $PWD 'stage'
           $stageDir = Join-Path $stageRoot $archiveStem
@@ -90,11 +90,11 @@ jobs:
           New-Item -ItemType Directory -Path (Join-Path $stageDir 'skill') -Force | Out-Null
           New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 
-          $exe = Join-Path $PWD 'target\release\op-reason-cloud.exe'
+          $exe = Join-Path $PWD 'target\release\op-reason-cred.exe'
           & $exe --version
-          if ($LASTEXITCODE -ne 0) { throw "op-reason-cloud.exe --version failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "op-reason-cred.exe --version failed with exit code $LASTEXITCODE" }
 
-          Copy-Item -Path $exe -Destination (Join-Path $stageDir 'op-reason-cloud.exe')
+          Copy-Item -Path $exe -Destination (Join-Path $stageDir 'op-reason-cred.exe')
           Copy-Item -Path 'README.md', 'README.ja.md', 'LICENSE-MIT', 'LICENSE-APACHE' -Destination $stageDir
           Copy-Item -Path 'skill\SKILL.md' -Destination (Join-Path $stageDir 'skill\SKILL.md')
 

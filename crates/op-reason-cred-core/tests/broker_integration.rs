@@ -1,15 +1,15 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::{Duration, Utc};
-use op_reason_cloud_core::aws_login;
-use op_reason_cloud_core::broker::{
+use op_reason_cred_core::aws_login;
+use op_reason_cred_core::broker::{
     CredentialBroker, CredentialFrontend, CredentialKind, CredentialRequest, CredentialResponse,
 };
-use op_reason_cloud_core::config::{Config, OpRef};
-use op_reason_cloud_core::error::BrokerError;
-use op_reason_cloud_core::op_runner::{BoxFuture, OpRunner};
-use op_reason_cloud_core::reason::CallerContext;
-use op_reason_cloud_core::secret::SecretString;
+use op_reason_cred_core::config::{Config, OpRef};
+use op_reason_cred_core::error::BrokerError;
+use op_reason_cred_core::op_runner::{BoxFuture, OpRunner};
+use op_reason_cred_core::reason::CallerContext;
+use op_reason_cred_core::secret::SecretString;
 use p256::SecretKey;
 use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
 use p256::pkcs8::EncodePrivateKey;
@@ -481,7 +481,7 @@ signin_endpoint = "{base_url}/v1/token"
 
     let _ = aws_login::resolve_signin_endpoint(
         match broker.config().profile("aws-root").unwrap() {
-            op_reason_cloud_core::ProfileConfig::AwsLogin(p) => p,
+            op_reason_cred_core::ProfileConfig::AwsLogin(p) => p,
             _ => unreachable!(),
         },
         None,

@@ -1,5 +1,7 @@
 # op-reason-cloud v0.1 Implementation Plan
 
+> Note: Renamed from `op-reason-cloud` to `op-reason-cred` on 2026-12-28; this document is preserved as a historical record.
+
 Date: 2026-12-26
 Spec: `docs/superpowers/specs/2026-12-26-op-reason-cloud-design.md`
 

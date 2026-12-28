@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
-use op_reason_cloud_core::aws_sso::AwsCredentials;
-use op_reason_cloud_core::gcp::GcpAccessToken;
-use op_reason_cloud_core::{
+use op_reason_cred_core::aws_sso::AwsCredentials;
+use op_reason_cred_core::gcp::GcpAccessToken;
+use op_reason_cred_core::{
     BrokerError, BrokerStatus, CallerContext, Config, CredentialBroker, OpRunner, SecretString,
 };
 use serde::{Deserialize, Serialize};
@@ -52,13 +52,13 @@ pub fn resolve_endpoint(
         {
             return Ok(IpcEndpoint::UnixSocket(
                 PathBuf::from(runtime_dir)
-                    .join("op-reason-cloud")
+                    .join("op-reason-cred")
                     .join("broker.sock"),
             ));
         }
         let uid = current_euid();
         Ok(IpcEndpoint::UnixSocket(
-            PathBuf::from(format!("/tmp/op-reason-cloud-{uid}")).join("broker.sock"),
+            PathBuf::from(format!("/tmp/op-reason-cred-{uid}")).join("broker.sock"),
         ))
     }
 
@@ -82,7 +82,7 @@ pub fn resolve_endpoint(
             })
             .collect();
         Ok(IpcEndpoint::NamedPipe(format!(
-            r"\\.\pipe\op-reason-cloud-{safe_user}"
+            r"\\.\pipe\op-reason-cred-{safe_user}"
         )))
     }
 }
@@ -515,8 +515,8 @@ async fn shutdown_signal() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use op_reason_cloud_core::OpRef;
-    use op_reason_cloud_core::op_runner::BoxFuture;
+    use op_reason_cred_core::OpRef;
+    use op_reason_cred_core::op_runner::BoxFuture;
 
     struct DummyOpRunner;
 
@@ -591,7 +591,7 @@ mod tests {
     #[cfg(windows)]
     #[tokio::test]
     async fn named_pipe_ipc_round_trip() {
-        let pipe_name = format!(r"\\.\pipe\op-reason-cloud-test-{}", std::process::id());
+        let pipe_name = format!(r"\\.\pipe\op-reason-cred-test-{}", std::process::id());
         let endpoint = IpcEndpoint::NamedPipe(pipe_name);
         let broker = CredentialBroker::new(Config::default(), DummyOpRunner).unwrap();
 
