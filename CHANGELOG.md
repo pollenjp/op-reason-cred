@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 0.2.0 — 2026-12-28
 
 - **Breaking: Renamed `op-reason-cloud` to `op-reason-cred` without legacy compatibility aliases.** Updated workspace
   crates (`op-reason-cred`, `op-reason-cred-core`), CLI binary name (`op-reason-cred` / `op-reason-cred.exe`), default
